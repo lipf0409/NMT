@@ -1,0 +1,4 @@
+Hello.
+It's a nice day.
+I like to learn artificial intelligence.
+Deep learning is an important branch of machine learning.

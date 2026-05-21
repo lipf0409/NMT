@@ -1,0 +1,123 @@
+name: "zh_en_lstm_attention"
+use_cuda: True
+fp16: False # ✅ RTX4050 8GB 建议开启半精度训练，节省显存
+seed: 42
+
+data:
+    # ✅ 改为绝对路径，避免工作目录问题
+    train: "E:/PY_CODE/NMT/joeynmt-main/ch_en/zh_en/train"
+    dev: "E:/PY_CODE/NMT/joeynmt-main/ch_en/zh_en/val"
+    test: "E:/PY_CODE/NMT/joeynmt-main/ch_en/zh_en/test"
+
+    src:
+        lang: "zh"
+        level: "bpe"
+        max_length: 100
+        voc_limit: 32000        # 与 SPM vocab_size 一致
+        voc_min_freq: 2
+        tokenizer_cfg:
+            type: "sentencepiece"           # ✅ 使用 sentencepiece 而非 subword-nmt
+            model_file: "E:/PY_CODE/NMT/joeynmt-main/ch_en/test/data/spm_zh_en.model"  # ✅ 绝对路径
+            pretokenizer: none          # 中文预分词
+            # vocab 文件通常由 SPM 自动生成，joeynmt 会处理
+
+    trg:
+        lang: "en"
+        level: "bpe"
+        max_length: 100
+        voc_limit: 32000
+        voc_min_freq: 2
+        tokenizer_cfg:
+            type: "sentencepiece"
+            model_file: "E:/PY_CODE/NMT/joeynmt-main/ch_en/test/data/spm_zh_en.model"
+            pretokenizer: "moses"           # 英文预分词
+
+    # 特殊符号（保持与 SPM 训练时一致）
+    special_symbols:
+        unk_token: "<unk>"
+        pad_token: "<pad>"
+        bos_token: "<s>"
+        eos_token: "</s>"
+        unk_id: 0
+        pad_id: 1
+        bos_id: 2
+        eos_id: 3
+
+training:
+    # ✅ 日志配置（新增）
+    tensorboard: True           # 开启 TensorBoard 可视化日志
+    log_file: "train.log"       # 保存文本日志到模型目录
+    tb_log_dir: "runs"          # TensorBoard 日志子目录
+
+    # 随机种子
+    random_seed: 42
+    epochs: 100
+
+    # 优化器
+    optimizer: "adam"
+    adam_betas: [0.9, 0.999]
+    learning_rate: 0.001
+
+    # 学习率调度
+    scheduling: "plateau"
+    learning_rate_min: 0.0001
+    learning_rate_reduce_patience: 2
+    learning_rate_reduce_factor: 0.5
+
+    # ✅ RTX 4050 8GB 显存优化配置
+    batch_size: 32              # 8GB 显存安全值（原 64 可能 OOM）
+    accumulation_steps: 2       # ✅ 梯度累积，等效 batch_size=64
+    batch_type: "sentence"
+    eval_batch_size: 128        # 推理时可以用更大 batch（无需保存梯度）
+
+    # 数据加载（Windows 建议设为 0 避免多进程问题，或设为 4）
+    num_workers: 0              # Windows 建议 0，Linux 可设为 4
+
+    # 早停与验证
+    patience: 5
+    validation_freq: 1000       # 每 1000 步验证一次（原 2000 可能太长）
+    logging_freq: 100
+    print_valid_sents: [0, 1, 2]
+    keep_best_ckpts: 3
+
+    # 模型保存
+    model_dir: "E:/PY_CODE/NMT/joeynmt-main/ch_en/models/zh_en_lstm_attention/"
+    overwrite: true
+
+    # 正则化
+    dropout: 0.3
+    label_smoothing: 0.1
+
+    # 梯度裁剪（LSTM 必须，防止梯度爆炸）
+    clipping_grad_norm: 1.0
+    clip_grad_norm_type: 2
+
+model:
+    encoder:
+        type: "recurrent"
+        rnn_type: "lstm"
+        hidden_size: 256
+        num_layers: 2
+        bidirectional: True
+        dropout: 0.3
+        embeddings:
+            embedding_dim: 256
+            scale: False
+
+    decoder:
+        type: "recurrent"
+        rnn_type: "lstm"
+        hidden_size: 512          # 2 * encoder.hidden_size（双向）
+        num_layers: 1
+        dropout: 0.3
+        embeddings:
+            embedding_dim: 256
+            scale: False
+        attention: "luong"        # 注意力机制
+        attention_hidden_size: 512
+
+testing:
+    beam_size: 5
+    alpha: 1.0
+    postprocess: True
+    sacrebleu_args: ["--tokenize", "zh"]

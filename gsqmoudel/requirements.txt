@@ -1,0 +1,32 @@
+# 模型量化与部署依赖
+# OPUS-MT-ZH-EN 模型量化所需的所有依赖
+
+
+# Transformers 模型库
+transformers>=4.30.0
+
+# 分词器依赖（推荐安装）
+sacremoses>=0.0.47
+
+# 量化支持
+# bitsandbytes: INT4 量化（可选，Windows 需要 bitsandbytes-windows）
+bitsandbytes>=0.41.0
+# bitsandbytes-windows (Windows 专用，如果 bitsandbytes 不工作则使用)
+# bitsandbytes-windows>=0.41.0
+
+# 模型格式支持
+safetensors>=0.3.0
+
+
+# 评估指标（BLEU, chrF, TER）
+# nltk>=3.8.0  # 如果使用官方 BLEU 计算
+
+
+# 额外：模型优化（可选）
+# torchao>=0.1.0  # PyTorch 原生量化（未来版本）
+# auto-gptq>=0.4.0  # GPTQ 量化（可选）
+# optimum>=1.12.0  # HuggingFace 优化库
+
+# 额外：推理加速（可选）
+# onnxruntime>=1.15.0  # ONNX 推理加速
+# onnx>=1.14.0  # ONNX 模型转换
